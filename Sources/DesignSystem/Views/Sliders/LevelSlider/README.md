@@ -26,6 +26,7 @@ LevelSlider(selectedIndex: $painLevel,
 | `isDeselectable` | `Bool`                     | `true`  | Tryck på vald nivå nollställer valet                                    |
 | `configuration`  | `LevelSliderConfiguration` | –       | Intervall och färger                                                    |
 | `action`         | `((Int) -> Void)?`         | `nil`   | Anropas när gesten släpps. Får `selectedIndex ?? 0`                    |
+| `accessibilityDescription` | `((Int) -> String)?` | `nil` | Beskrivning per nivå som VoiceOver läser efter siffran, t.ex. "1, Ganska bra". Ligger sist så att `action` fortfarande kan skrivas som trailing closure |
 
 Observera att `action` får `0` när valet nollställts. Läs `selectedIndex` för att skilja "nivå 0" från "inget valt".
 
@@ -53,17 +54,28 @@ let config = LevelSliderConfiguration(
 
 ### Färdiga konfigurationer
 
-| Konfiguration  | Intervall | Använd av        |
+| Konfiguration  | Intervall | Avsedd för       |
 |----------------|-----------|------------------|
 | `.migraine`    | `0...5`   | Migrän-appen     |
 | `.dermatology` | `0...3`   | Dermatologi-appen |
 | `.reumatology` | `0...4`   | Reumatologi      |
+
+I dagsläget (nov 2026) är det bara Hud-appen (dermatology-ios) som använder `LevelSlider`.
 
 ---
 
 ## Tillgänglighet
 
 Varje nivå är ett eget element med nivåns index som etikett och ett lokaliserat värde ("vald"/"inte vald"). VoiceOver-användare väljer nivå genom att dubbeltrycka på ett element.
+
+Om nivåerna har en betydelse (t.ex. "Ganska bra") ska den skickas med via `accessibilityDescription`, annars hör VoiceOver-användare bara siffran när de sveper mellan nivåerna:
+
+```swift
+LevelSlider(selectedIndex: $selection,
+            configuration: .dermatology,
+            accessibilityDescription: { question.description(for: $0) })
+// VoiceOver: "1, Ganska bra, inte vald, knapp"
+```
 
 ## Filer i mappen
 
