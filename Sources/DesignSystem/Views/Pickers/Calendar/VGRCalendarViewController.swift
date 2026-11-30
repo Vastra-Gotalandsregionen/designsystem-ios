@@ -8,7 +8,7 @@ import SwiftUI
 public final class VGRCalendarViewController<DayData: Hashable>: UIViewController, UICollectionViewDelegate, UICollectionViewDataSourcePrefetching {
 
     /// The collection view displaying the calendar
-    private(set) var collectionView: UICollectionView!
+    private(set) var collectionView: VGRCalendarCollectionView!
 
     /// The data source manager
     private let dataSourceManager = VGRCalendarDataSource()
@@ -297,7 +297,7 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
 
         /// Check if date is within current window
         if let indexPath = dataSourceManager.indexPath(for: targetItem) {
-            collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: animated)
+            collectionView.scrollProgrammatically(to: indexPath, animated: animated)
             return
         }
 
@@ -316,7 +316,7 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
 
         /// Now scroll to the target date
         if let indexPath = dataSourceManager.indexPath(for: targetItem) {
-            collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: animated)
+            collectionView.scrollProgrammatically(to: indexPath, animated: animated)
         }
     }
 
