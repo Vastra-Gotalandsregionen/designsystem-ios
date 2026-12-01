@@ -297,7 +297,7 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
 
         /// Check if date is within current window
         if let indexPath = dataSourceManager.indexPath(for: targetItem) {
-            collectionView.scrollProgrammatically(to: indexPath, animated: animated)
+            scrollAndFocus(to: indexPath, item: targetItem, animated: animated)
             return
         }
 
@@ -316,7 +316,18 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
 
         /// Now scroll to the target date
         if let indexPath = dataSourceManager.indexPath(for: targetItem) {
-            collectionView.scrollProgrammatically(to: indexPath, animated: animated)
+            scrollAndFocus(to: indexPath, item: targetItem, animated: animated)
+        }
+    }
+
+    /// Scrolls to the item and, with VoiceOver running, asks for focus on it when the scroll ends.
+    private func scrollAndFocus(to indexPath: IndexPath, item: VGRCalendarItem, animated: Bool) {
+        if UIAccessibility.isVoiceOverRunning { pendingFocusItem = item }
+        let offsetBefore = collectionView.contentOffset
+        collectionView.scrollProgrammatically(to: indexPath, animated: animated)
+        /// No animation ran, so scrollViewDidEndScrollingAnimation won't fire
+        if !animated || collectionView.contentOffset == offsetBefore {
+            scheduleFocusAfterScroll()
         }
     }
 
@@ -371,13 +382,32 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
         return false
     }
 
-    /// Pending work item that moves VoiceOver focus to the first visible month header.
+    /// Pending work item that moves VoiceOver focus after a scroll.
     private var pendingFocusWorkItem: DispatchWorkItem?
 
-    /// Moves VoiceOver focus to the topmost month header that is actually visible
-    /// in the collection view's viewport.
+    /// Item that gets VoiceOver focus when the current programmatic scroll ends,
+    /// instead of the first visible month header.
+    private var pendingFocusItem: VGRCalendarItem?
+
+    /// The user takes over scrolling, so the pending date focus no longer applies.
+    public func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        pendingFocusItem = nil
+    }
+
+    /// Moves VoiceOver focus to the pending target date if there is one, otherwise to the
+    /// topmost month header that is actually visible in the collection view's viewport.
     /// Headers outside the visible bounds are ignored.
-    private func focusFirstVisibleMonthHeader() {
+    private func moveFocusAfterScroll() {
+        /// A programmatic scroll asked for focus on its target date
+        if let item = pendingFocusItem {
+            pendingFocusItem = nil
+            if let indexPath = dataSourceManager.indexPath(for: item),
+               let cell = collectionView.cellForItem(at: indexPath) {
+                UIAccessibility.post(notification: .layoutChanged, argument: cell)
+                return
+            }
+        }
+
         let visibleBounds = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
 
         let header = collectionView
@@ -394,16 +424,16 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
         )
     }
 
-    /// Schedules moving VoiceOver focus to the first visible month header after a short delay.
+    /// Schedules moving VoiceOver focus (see `moveFocusAfterScroll`) after a short delay.
     /// The delay lets VoiceOver finish announcing its own page-scroll message
     /// ("Page x of y") first, so it doesn't interrupt or overwrite our focus change.
     /// Any previously scheduled focus change is cancelled.
-    private func scheduleFocusOnFirstVisibleMonthHeader() {
+    private func scheduleFocusAfterScroll() {
         guard UIAccessibility.isVoiceOverRunning else { return }
 
         pendingFocusWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
-            self?.focusFirstVisibleMonthHeader()
+            self?.moveFocusAfterScroll()
         }
         pendingFocusWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: item)
@@ -411,18 +441,18 @@ public final class VGRCalendarViewController<DayData: Hashable>: UIViewControlle
 
     /// Scroll ended after a flick/momentum scroll.
     public func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        scheduleFocusOnFirstVisibleMonthHeader()
+        scheduleFocusAfterScroll()
     }
 
     /// Scroll ended right when the finger lifted.
     public func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
-        if !decelerate { scheduleFocusOnFirstVisibleMonthHeader() }
+        if !decelerate { scheduleFocusAfterScroll() }
     }
 
     /// Scroll ended after a animated scroll. VoiceOver's three-finger
     /// page scroll typically ends here rather than in the two methods above.
     public func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
-        scheduleFocusOnFirstVisibleMonthHeader()
+        scheduleFocusAfterScroll()
     }
 
     // MARK: - UICollectionViewDataSourcePrefetching
