@@ -5,6 +5,8 @@ public struct LevelSlider: View {
     @Binding public var selectedIndex: Int?
     public var isDeselectable: Bool = true
     public let configuration: LevelSliderConfiguration
+    /// Optional description per level, read by VoiceOver after the level number (e.g. "1, Ganska bra").
+    public var accessibilityDescription: ((Int) -> String)? = nil
     public let action: ((Int) -> Void)?
     
     @State private var elementWidth: CGFloat = 56
@@ -20,6 +22,13 @@ public struct LevelSlider: View {
         }
     }
     
+    private func accessibilityLabel(for level: Level) -> String {
+        guard let description = accessibilityDescription?(level.index), !description.isEmpty else {
+            return level.id
+        }
+        return "\(level.id), \(description)"
+    }
+
     private func valueText(isSelected: Bool) -> String {
         isSelected
         ? "general.selected".localizedBundle
@@ -69,10 +78,12 @@ public struct LevelSlider: View {
     public init(selectedIndex: Binding<Int?>,
                 isDeselectable: Bool = true,
                 configuration: LevelSliderConfiguration,
-                action: ((Int) -> Void)? = nil) {
+                action: ((Int) -> Void)? = nil,
+                accessibilityDescription: ((Int) -> String)? = nil) {
         self._selectedIndex = selectedIndex
         self.isDeselectable = isDeselectable
         self.configuration = configuration
+        self.accessibilityDescription = accessibilityDescription
         self.action = action
     }
     
@@ -105,7 +116,7 @@ public struct LevelSlider: View {
                                 .stroke(level.selected, lineWidth: 2)
                             }
                         }
-                        .accessibilityLabel(level.id)
+                        .accessibilityLabel(accessibilityLabel(for: level))
                         .accessibilityValue(valueText(isSelected: isSelected))
                         .accessibilityAddTraits(.isButton)
                 } else if index == levels.count-1 {
@@ -131,7 +142,7 @@ public struct LevelSlider: View {
                                 .stroke(level.selected, lineWidth: 2)
                             }
                         }
-                        .accessibilityLabel(level.id)
+                        .accessibilityLabel(accessibilityLabel(for: level))
                         .accessibilityValue(valueText(isSelected: isSelected))
                         .accessibilityAddTraits(.isButton)
                 } else {
@@ -146,7 +157,7 @@ public struct LevelSlider: View {
                                     .stroke(level.selected, lineWidth: 2)
                             }
                         }
-                        .accessibilityLabel(level.id)
+                        .accessibilityLabel(accessibilityLabel(for: level))
                         .accessibilityValue(valueText(isSelected: isSelected))
                         .accessibilityAddTraits(.isButton)
                 }
