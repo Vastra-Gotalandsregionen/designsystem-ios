@@ -190,10 +190,34 @@ public struct VGRContentScreen<CustomView : View> : View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(navigationTitle)
         .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                ShareLink(item: shareText)
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 VGRCloseButton(dismissAction: dismissAction)
             }
         }
+    }
+
+    private var shareText: String {
+        content.elements.compactMap { element -> String? in
+            switch element.type {
+            case .h1, .h2, .h3, .subhead, .body, .footnote:
+                return element.text
+            case .list:
+                return element.list.map { "• \($0)" }.joined(separator: "\n")
+            case .ordered:
+                return element.list.enumerated()
+                    .map { "\($0.offset + 1). \($0.element)" }
+                    .joined(separator: "\n")
+            case .link, .webviewLink:
+                return "\(element.text): \(element.url)"
+            default:
+                return nil
+            }
+        }
+        .filter { !$0.isEmpty }
+        .joined(separator: "\n\n")
     }
 }
 
