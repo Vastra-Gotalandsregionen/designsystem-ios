@@ -59,12 +59,15 @@ struct VGRContentElementView<CustomView: View>: View {
 
                 case .heading:
                     VGRContentHeadingView(element: element)
+                        .textSelection(.enabled)
 
                 case .h1, .h2, .h3:
                     VGRContentTitleView(element: element)
+                        .textSelection(.enabled)
 
                 case .subhead, .body, .footnote:
                     VGRContentTextView(element: element)
+                        .textSelection(.enabled)
 
                 case .link:
                     VGRContentLinkView(element: element)
@@ -74,9 +77,11 @@ struct VGRContentElementView<CustomView: View>: View {
 
                 case .list:
                     VGRContentListView(element: element)
+                        .textSelection(.enabled)
 
                 case .ordered:
                     VGRContentListView(element: element, isOrdered: true)
+                        .textSelection(.enabled)
 
                 case .video:
                     VGRContentVideoView(element: element)
@@ -114,6 +119,7 @@ struct VGRContentElementView<CustomView: View>: View {
                 
                 case .custom:
                     customElementView(element)
+                        .textSelection(.enabled)
 
                 @unknown default:
                     Text("Unrecognizable content")
