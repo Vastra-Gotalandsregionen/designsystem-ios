@@ -13,8 +13,8 @@ Alla visuella komponenter i designsystemet, grupperade per ansvarsområde. Varje
 | `Layouts/` | `VGRCarousel`, `VGRFlowLayout`, `VGRPortraitLandscapeView`, `VGRGridLayout` | [README](Layouts/README.md) |
 | `Lists/` | `VGRContainer`, `VGRSection`, `VGRList` och radkomponenterna | [README](Lists/README.md) |
 | `Pickers/` | Body-, kalender-, datum/tid-, duration-, multi-, recurrence-, segment- och selection-pickers | [README](Pickers/README.md) |
-| `Screens/` | `VGRContentScreen`, WhatsNew, videokomponenter, `WebView` | [README](Screens/README.md) |
-| `Sliders/` | `LevelSlider` | [LevelSlider/README](Sliders/LevelSlider/README.md)| `TextSelection/` | `.vgrSelectable(_:copyPrefix:)`, `.vgrSelectableTextContainer()` – markering över flera texter | [README](Screens/README.md) |
+| `Screens/` | `VGRContentScreen`, WhatsNew, videokomponenter, `WebView, `VGRPageTextSelection | [README](Screens/README.md) |
+| `Sliders/` | `LevelSlider` | [LevelSlider/README](Sliders/LevelSlider/README.md) |
 | `Tips/` | `VGRInlineTipView` (TipKit) | [README](Tips/README.md) |
 | `WebSurvey/` | `VGRSurveyScreen` för Microsoft Forms | [README](WebSurvey/README.md) |
 

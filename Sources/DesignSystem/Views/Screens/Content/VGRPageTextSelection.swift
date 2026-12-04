@@ -98,7 +98,12 @@ private struct VGRTextDocument {
                 let last = pending[pending.count - 1].offset
                 let search = NSRange(location: last, length: source.length - last)
                 let newline = source.range(of: "\n", options: [], range: search)
-                if newline.location != NSNotFound { paragraphStart = newline.upperBound }
+                if newline.location != NSNotFound {
+                    paragraphStart = newline.upperBound
+                    while paragraphStart < source.length, source.character(at: paragraphStart) == 10 {
+                        paragraphStart += 1
+                    }
+                }
                 base = lowest
             } else if base == nil {
                 base = lowest
@@ -152,7 +157,8 @@ private struct VGRTextDocument {
         func distance(_ rect: CGRect) -> CGFloat {
             max(rect.minY - point.y, 0, point.y - rect.maxY)
         }
-        guard let line = lines.indices.min(by: { distance(lines[$0]) < distance(lines[$1]) }) else { return 0 }
+        let populated = Set(glyphs.map(\.line)).sorted()
+        guard let line = populated.min(by: { distance(lines[$0]) < distance(lines[$1]) }) else { return 0 }
 
         let candidates = glyphs.filter { $0.line == line }
         guard let glyph = candidates.min(by: { abs($0.rect.midX - point.x) < abs($1.rect.midX - point.x) }) else {
@@ -287,7 +293,7 @@ private final class VGRSelectionView: UIView, UITextInput, UITextInteractionDele
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window == nil { outsideTap.view?.removeGestureRecognizer(outsideTap) }
+        if window == nil { setSelection(nil) }
     }
 
     @objc private func tappedOutside(_ gesture: UITapGestureRecognizer) {
