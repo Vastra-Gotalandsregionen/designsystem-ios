@@ -10,6 +10,7 @@ import StoreKit
 /// - the app's own `VGRAppRatingCriteria`.
 ///
 /// The download date comes from `AppTransaction.originalPurchaseDate`, which survives reinstalls.
+/// It is stored in `VGRAppRatingSettings` once known, so StoreKit is asked once per installation, not per visit.
 /// When it cannot be read (no network, the simulator without a StoreKit configuration) the answer is
 /// "not now": the next visit tries again, rather than guessing a date.
 @MainActor
@@ -53,13 +54,26 @@ public struct VGRAppRatingEligibility {
             return false
         }
 
-        guard let installedAt = await installDate(),
+        guard let installedAt = await storedOrReadInstallDate(),
               let allowedFrom = calendar.date(byAdding: .month, value: Self.minimumMonthsSinceInstall, to: installedAt),
               now >= allowedFrom else {
             return false
         }
 
         return await criteria.hasEnoughEntries()
+    }
+
+    /// The download date from settings, or read once with `installDate` and stored.
+    /// An unknown date is not stored, so the next visit reads it again.
+    private func storedOrReadInstallDate() async -> Date? {
+        if let stored = settings.installedAt {
+            return stored
+        }
+        let read = await installDate()
+        if let read {
+            settings.installedAt = read
+        }
+        return read
     }
 
     /// The date the user first downloaded the app, from StoreKit's app transaction.

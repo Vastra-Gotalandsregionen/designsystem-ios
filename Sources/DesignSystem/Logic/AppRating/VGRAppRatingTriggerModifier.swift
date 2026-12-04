@@ -23,7 +23,8 @@ public extension View {
     /// The visit starts over when the screen disappears, the app leaves the foreground or
     /// `\.appRatingPaused` turns on. Then `VGRAppRatingRequester` checks the remaining rules and asks.
     ///
-    /// Taps are observed with a simultaneous gesture, so the screen's own buttons and scrolling work as before.
+    /// Taps are observed with a UIKit recognizer that never takes a touch, so the screen's own buttons,
+    /// list rows and scrolling work as before.
     ///
     /// ```swift
     /// CalendarScreen()
@@ -61,7 +62,7 @@ public struct VGRAppRatingTriggerModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
-            .simultaneousGesture(TapGesture().onEnded {
+            .gesture(TapObserver {
                 guard isVisitActive else { return }
                 hasTapped = true
                 evaluate()
@@ -96,6 +97,41 @@ public struct VGRAppRatingTriggerModifier: ViewModifier {
             await requester.requestIfEligible(from: source, criteria: criteria) {
                 requestReview()
             }
+        }
+    }
+}
+
+/// Notices taps anywhere on a screen without taking them from the screen's own controls.
+///
+/// A SwiftUI `simultaneousGesture(TapGesture())` on a screen with a `ScrollView` or `List` stops the
+/// buttons and rows inside from receiving taps on iOS 18 and later. A UIKit tap recognizer that recognizes
+/// alongside every other recognizer and neither cancels nor delays touches only watches.
+private struct TapObserver: UIGestureRecognizerRepresentable {
+    let onTap: () -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let recognizer = UITapGestureRecognizer()
+        recognizer.cancelsTouchesInView = false
+        recognizer.delaysTouchesBegan = false
+        recognizer.delaysTouchesEnded = false
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        if recognizer.state == .ended {
+            onTap()
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
         }
     }
 }

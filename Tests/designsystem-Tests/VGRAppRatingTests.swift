@@ -56,6 +56,43 @@ final class VGRAppRatingTests: XCTestCase {
         XCTAssertFalse(result)
     }
 
+    func testInstallDateIsReadOnceAndStored() async {
+        let installedAt = date(months: -1)
+        var reads = 0
+        let now = now
+        let eligibility = VGRAppRatingEligibility(settings: settings,
+                                                  installDate: { reads += 1; return installedAt },
+                                                  now: { now },
+                                                  calendar: calendar)
+
+        _ = await eligibility.isEligible(criteria: EntryCriteria(entries: 5))
+        _ = await eligibility.isEligible(criteria: EntryCriteria(entries: 5))
+
+        XCTAssertEqual(reads, 1)
+        XCTAssertEqual(settings.installedAt, installedAt)
+    }
+
+    func testUnknownInstallDateIsNotStoredAndReadAgain() async {
+        var reads = 0
+        let now = now
+        let eligibility = VGRAppRatingEligibility(settings: settings,
+                                                  installDate: { reads += 1; return nil },
+                                                  now: { now },
+                                                  calendar: calendar)
+
+        _ = await eligibility.isEligible(criteria: EntryCriteria(entries: 5))
+        _ = await eligibility.isEligible(criteria: EntryCriteria(entries: 5))
+
+        XCTAssertEqual(reads, 2)
+        XCTAssertNil(settings.installedAt)
+    }
+
+    func testResetKeepsTheStoredInstallDate() {
+        settings.installedAt = date(months: -3)
+        settings.reset()
+        XCTAssertEqual(settings.installedAt, date(months: -3))
+    }
+
     // MARK: - App criteria
 
     func testFourEntriesIsNotEligible() async {

@@ -16,10 +16,10 @@ Apple then decides whether the prompt is shown: at most 3 times in 365 days, **a
 | File | Role |
 |---|---|
 | `VGRAppRatingCriteria` | Protocol the app implements: `hasEnoughEntries() async -> Bool`. Also `VGRAppRatingSource` (`.calendar`, `.overview`). |
-| `VGRAppRatingSettings` | `lastRequestedAt` in `UserDefaults`, and `reset()` for developer menus. |
+| `VGRAppRatingSettings` | `lastRequestedAt` and the download date `installedAt` in `UserDefaults` (StoreKit is asked once per installation), and `reset()` for developer menus. |
 | `VGRAppRatingEligibility` | The time rules and the app's criteria. Injectable clock and install date. |
 | `VGRAppRatingRequester` | Stores the date, tracks the Matomo event and calls `requestReview`. `request(from:)` skips the rules, for developer menus. |
-| `VGRAppRatingTriggerModifier` | `.appRatingTrigger(source:criteria:)` – the 15 seconds and the tap. `.appRatingPaused(_:)` pauses it. |
+| `VGRAppRatingTriggerModifier` | `.appRatingTrigger(source:criteria:)` – the 15 seconds and the tap (a UIKit tap recognizer that never takes a touch). `.appRatingPaused(_:)` pauses it. |
 | `VGRAppRatingTracking` | Matomo constants. |
 
 ## Usage
