@@ -28,6 +28,7 @@ struct VGRContentListView: View {
                     }
 
                     Text(listItem)
+                        .vgrSelectable(listItem, copyPrefix: "• ")
                         .font(Font.body.leading(.standard))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityTextContentType(.narrative)

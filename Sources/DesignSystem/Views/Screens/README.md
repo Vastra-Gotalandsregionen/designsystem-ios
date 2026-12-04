@@ -45,6 +45,7 @@ VGRContentScreen(
 | `onVideoSelected`     | `((VGRVideo) -> Void)?`             | `nil`   | När en video väljs. `nil` låter skärmen visa spelaren själv         |
 | `customElementView`   | `(VGRContentElement) -> CustomView` | –       | Renderar `.custom`-element (egen init)                              |
 
+Texten i rubriker, brödtext, listor och datum/lästid kan markeras och kopieras över flera element. Se TextSelection. .custom-element ingår om appen märker sina texter med .vgrSelectable(_:).
 ### Modeller
 
 `VGRContent` är `Decodable` och innehåller `id`, `type`, `title`, `subtitle`, `imageUrl`, `publishDate`, `tags` och en lista `elements`.
@@ -181,3 +182,41 @@ VGRAudioCard(
 Kortet fyller all yta föräldern erbjuder, så kort i en rad eller ett rutnät får samma höjd. Ange bredd (eller låt layouten göra det) med `.frame(width:)`.
 **Dynamic Type:** Titeln skalar med användarens textstorlek, upp till och med .accessibility2. Längden skalar inte utöver standardstorleken (.large), så den förblir liten när användaren förstorar texten medan titeln behåller sin relativa storlek.
 **Tillgänglighet:** Kortet är ett enda VoiceOver-element med etiketten "Ljudklipp, titel, längd". Hinten (audiocard.hint) förklarar vad som händer när kortet trycks.
+
+---
+
+# TextSelection
+
+Textmarkering som kan löpa över flera SwiftUI-`Text`. SwiftUI ritar texten som vanligt och ett genomskinligt lager hanterar markeringen med systemets handtag och redigeringsmeny.
+
+| Modifier | Används på | Användning |
+|----------|------------|------------|
+| `.vgrSelectable(_:copyPrefix:)` | `Text` | Märker en text som markerbar |
+| `.vgrSelectableTextContainer()` | `View` | Gör alla märkta texter i vyn markerbara som en helhet |
+
+```swift
+ScrollView {
+    VStack(alignment: .leading) {
+        Text(title)
+            .vgrSelectable(title)
+            .font(.title2Bold)
+
+        Text(item)
+            .vgrSelectable(item, copyPrefix: "• ")
+    }
+    .vgrSelectableTextContainer()
+}
+```
+
+| Parameter    | Typ      | Default | Beskrivning                                            |
+|--------------|----------|---------|--------------------------------------------------------|
+| `string`     | `String` | –       | Exakt den text som visas, utan markdown-tecken         |
+| `copyPrefix` | `String` | `""`    | Läggs till vid kopiering, t.ex. `"• "` för listpunkter |
+
+## Att tänka på
+
+- `.vgrSelectable` måste ligga direkt på `Text`, före modifiers som returnerar `some View`.
+- Kombinera inte med `.textSelection(.enabled)` på samma texter.
+- Lägg containern inuti `ScrollView`, på den stack som innehåller texterna. Lazy-stackar stöds inte fullt ut eftersom bara renderade texter kan markeras.
+- Lagret är dolt för VoiceOver. Markering över flera texter är därför inte tillgänglig via VoiceOver.
+- Endast vänster-till-höger-text stöds.

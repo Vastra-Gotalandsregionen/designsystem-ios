@@ -178,6 +178,7 @@ public struct VGRContentScreen<CustomView : View> : View {
                     )
                 }
             }
+            .vgrSelectableTextContainer()
             .accessibilityElement(children: .contain)
         }
         .navigationDestination(for: WebViewTarget.self, destination: { target in

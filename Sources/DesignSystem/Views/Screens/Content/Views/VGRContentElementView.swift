@@ -332,6 +332,8 @@ struct VGRContentElementView<CustomView: View>: View {
                     )
                 )
             }
+            .vgrSelectableTextContainer()
+            .accessibilityElement(children: .contain)
         }
         .background(Color.Elevation.background)
     }

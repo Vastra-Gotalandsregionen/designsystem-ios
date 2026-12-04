@@ -45,6 +45,7 @@ public struct VGRDisclosureGroupStyle: DisclosureGroupStyle {
                 .multilineTextAlignment(.leading)
                 .font(.subheadline)
                 .foregroundStyle(Color.Neutral.text)
+                .textSelection(.enabled)
                 .padding(contentInsets)
                 .isVisible(configuration.isExpanded)
         }
