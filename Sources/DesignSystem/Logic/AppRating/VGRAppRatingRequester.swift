@@ -33,12 +33,15 @@ public struct VGRAppRatingRequester {
 
     /// Asks for a rating if the app may ask now.
     ///
+    /// When the calling task is cancelled during the check, for example because the user left the screen,
+    /// nothing happens: no date is stored, nothing is tracked and the prompt is not requested.
+    ///
     /// - Returns: Whether the request was made.
     @discardableResult
     public func requestIfEligible(from source: VGRAppRatingSource,
                                   criteria: any VGRAppRatingCriteria,
                                   requestReview: @MainActor () -> Void) async -> Bool {
-        guard await eligibility.isEligible(criteria: criteria) else { return false }
+        guard await eligibility.isEligible(criteria: criteria), !Task.isCancelled else { return false }
         request(from: source, requestReview: requestReview)
         return true
     }

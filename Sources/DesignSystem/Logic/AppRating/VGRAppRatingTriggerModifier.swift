@@ -16,19 +16,22 @@ public extension View {
         }
     }
 
-    /// Asks for an App Store rating once the user has stayed on this screen and used it.
+    /// Asks for an App Store rating once the user has stayed on this screen.
     ///
     /// A visit counts when the screen has been visible for `VGRAppRatingTriggerModifier.dwellTime`
-    /// (15 seconds) in a row with the app active, and the user has tapped at least once during it.
-    /// The visit starts over when the screen disappears, the app leaves the foreground or
-    /// `\.appRatingPaused` turns on. Then `VGRAppRatingRequester` checks the remaining rules and asks.
+    /// (15 seconds) in a row with the app active. The visit starts over when the screen disappears,
+    /// the app leaves the foreground or `\.appRatingPaused` turns on. Then `VGRAppRatingRequester`
+    /// checks the remaining rules and asks. If the visit ends while the rules are checked, it does not ask.
     ///
-    /// Taps are observed with a UIKit recognizer that never takes a touch, so the screen's own buttons,
-    /// list rows and scrolling work as before.
+    /// The modifier only watches visibility: it adds no gestures and does not change how the screen responds.
+    ///
+    /// Put it on the root view inside the screen's `NavigationStack`, so a pushed page ends the visit.
     ///
     /// ```swift
-    /// CalendarScreen()
-    ///     .appRatingTrigger(source: .calendar, criteria: AttackCountCriteria(service: service))
+    /// NavigationStack {
+    ///     CalendarContent()
+    ///         .appRatingTrigger(source: .calendar, criteria: AttackCountCriteria(service: service))
+    /// }
     /// ```
     func appRatingTrigger(source: VGRAppRatingSource,
                           criteria: any VGRAppRatingCriteria,
@@ -51,9 +54,6 @@ public struct VGRAppRatingTriggerModifier: ViewModifier {
     @Environment(\.appRatingPaused) private var isPaused
 
     @State private var isVisible = false
-    @State private var hasTapped = false
-    @State private var hasDwelled = false
-    @State private var hasEvaluated = false
 
     /// A visit is running while the screen is visible, the app is active and nothing pauses it.
     private var isVisitActive: Bool {
@@ -62,20 +62,10 @@ public struct VGRAppRatingTriggerModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
-            .gesture(TapObserver {
-                guard isVisitActive else { return }
-                hasTapped = true
-                evaluate()
-            })
             .onAppear { isVisible = true }
             .onDisappear { isVisible = false }
-            .onChange(of: isVisitActive) { _, isActive in
-                if !isActive {
-                    hasTapped = false
-                    hasDwelled = false
-                    hasEvaluated = false
-                }
-            }
+            /// A new task starts with each visit. SwiftUI cancels it when the visit ends, which stops the
+            /// wait, and the requester then skips a check that is still running.
             .task(id: isVisitActive) {
                 guard isVisitActive else { return }
                 do {
@@ -83,55 +73,9 @@ public struct VGRAppRatingTriggerModifier: ViewModifier {
                 } catch {
                     return
                 }
-                hasDwelled = true
-                evaluate()
+                await requester.requestIfEligible(from: source, criteria: criteria) {
+                    requestReview()
+                }
             }
-    }
-
-    /// Checks the rules once per visit, when both the dwell time and a tap have happened.
-    private func evaluate() {
-        guard hasDwelled, hasTapped, !hasEvaluated else { return }
-        hasEvaluated = true
-
-        Task { @MainActor in
-            await requester.requestIfEligible(from: source, criteria: criteria) {
-                requestReview()
-            }
-        }
-    }
-}
-
-/// Notices taps anywhere on a screen without taking them from the screen's own controls.
-///
-/// A SwiftUI `simultaneousGesture(TapGesture())` on a screen with a `ScrollView` or `List` stops the
-/// buttons and rows inside from receiving taps on iOS 18 and later. A UIKit tap recognizer that recognizes
-/// alongside every other recognizer and neither cancels nor delays touches only watches.
-private struct TapObserver: UIGestureRecognizerRepresentable {
-    let onTap: () -> Void
-
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
-        Coordinator()
-    }
-
-    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
-        let recognizer = UITapGestureRecognizer()
-        recognizer.cancelsTouchesInView = false
-        recognizer.delaysTouchesBegan = false
-        recognizer.delaysTouchesEnded = false
-        recognizer.delegate = context.coordinator
-        return recognizer
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
-        if recognizer.state == .ended {
-            onTap()
-        }
-    }
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            true
-        }
     }
 }

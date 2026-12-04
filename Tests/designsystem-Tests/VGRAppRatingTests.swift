@@ -153,6 +153,30 @@ final class VGRAppRatingTests: XCTestCase {
         XCTAssertNil(settings.lastRequestedAt)
     }
 
+    /// The user leaves the screen while the rules are checked: the visit's task is cancelled, so nothing happens.
+    func testVisitEndingDuringTheCheckDoesNothing() async {
+        struct LeavesDuringCheck: VGRAppRatingCriteria {
+            func hasEnoughEntries() async -> Bool {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return true
+            }
+        }
+        var tracked: [VGRAppRatingSource] = []
+        var asked = 0
+        let requester = VGRAppRatingRequester(eligibility: eligibility(installedAt: date(months: -3)),
+                                           settings: settings,
+                                           track: { tracked.append($0) })
+
+        let didRequest = await Task {
+            await requester.requestIfEligible(from: .calendar, criteria: LeavesDuringCheck()) { asked += 1 }
+        }.value
+
+        XCTAssertFalse(didRequest)
+        XCTAssertEqual(asked, 0)
+        XCTAssertTrue(tracked.isEmpty)
+        XCTAssertNil(settings.lastRequestedAt)
+    }
+
     func testSecondRequestRightAfterIsBlocked() async {
         var asked = 0
         let requester = VGRAppRatingRequester(eligibility: eligibility(installedAt: date(months: -3)),

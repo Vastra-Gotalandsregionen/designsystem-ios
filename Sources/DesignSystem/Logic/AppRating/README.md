@@ -4,7 +4,7 @@ Asks for an App Store rating at a good moment, with Apple's own prompt (`Request
 
 The rules are shared with Android (decisions B1–B5 in the "Betyg i appen" canvas):
 
-- the user has stayed on the screen **15 seconds in a row** and **tapped at least once** during that visit,
+- the user has stayed on the screen **15 seconds in a row**. B2 also asked for a tap; it was dropped on 2026-12-04, since listening for taps blocked the screen's own taps and never sees VoiceOver. The modifier adds no gestures,
 - at least **2 months** since the app was first downloaded (`AppTransaction.originalPurchaseDate`),
 - at least **6 months** since our last request,
 - the app's own criteria, for example at least 5 registered seizures.
@@ -19,7 +19,7 @@ Apple then decides whether the prompt is shown: at most 3 times in 365 days, **a
 | `VGRAppRatingSettings` | `lastRequestedAt` and the download date `installedAt` in `UserDefaults` (StoreKit is asked once per installation), and `reset()` for developer menus. |
 | `VGRAppRatingEligibility` | The time rules and the app's criteria. Injectable clock and install date. |
 | `VGRAppRatingRequester` | Stores the date, tracks the Matomo event and calls `requestReview`. `request(from:)` skips the rules, for developer menus. |
-| `VGRAppRatingTriggerModifier` | `.appRatingTrigger(source:criteria:)` – the 15 seconds and the tap (a UIKit tap recognizer that never takes a touch). `.appRatingPaused(_:)` pauses it. |
+| `VGRAppRatingTriggerModifier` | `.appRatingTrigger(source:criteria:)` – the 15 seconds, on the root view inside the screen's `NavigationStack`. `.appRatingPaused(_:)` pauses it. |
 | `VGRAppRatingTracking` | Matomo constants. |
 
 ## Usage
@@ -30,9 +30,13 @@ struct AttackCountCriteria: VGRAppRatingCriteria {
     func hasEnoughEntries() async -> Bool { service.getAttackEventCount() >= 5 }
 }
 
-CalendarScreen()
-    .appRatingTrigger(source: .calendar, criteria: AttackCountCriteria(service: service))
+NavigationStack {
+    CalendarContent()
+        .appRatingTrigger(source: .calendar, criteria: AttackCountCriteria(service: service))
+}
 ```
+
+Put the trigger on the root view inside the `NavigationStack`, not on the stack. Then a pushed page ends the visit, so its sheets cannot get the prompt on top of them.
 
 Pause it while a sheet covers the screen, so the prompt never lands on top of a form:
 
