@@ -5,6 +5,7 @@ struct VGRContentTitleView: View {
 
     var body: some View {
         Text(element.text)
+            .vgrSelectable(element.text)
             .font(titleFont)
             .fontWeight(titleWeight)
             .padding(.horizontal, VGRSpacing.horizontal)

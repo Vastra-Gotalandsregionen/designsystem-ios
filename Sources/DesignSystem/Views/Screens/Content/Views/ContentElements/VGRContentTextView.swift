@@ -5,6 +5,7 @@ struct VGRContentTextView: View {
 
     var body: some View {
         Text(element.text)
+            .vgrSelectable(element.text)
             .font(textFont)
             .fontWeight(textWeight)
             .padding(.horizontal, VGRSpacing.horizontal)
