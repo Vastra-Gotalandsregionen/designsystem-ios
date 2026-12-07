@@ -15,12 +15,12 @@ Apple then decides whether the prompt is shown: at most 3 times in 365 days, **a
 
 | File | Role |
 |---|---|
-| `VGRAppRatingCriteria` | Protocol the app implements: `hasEnoughEntries() async -> Bool`. Also `VGRAppRatingSource` (`.calendar`, `.overview`). |
+| `VGRAppRatingCriteria` | Protocol the app implements: `hasEnoughEntries() async -> Bool`. |
 | `VGRAppRatingSettings` | `lastRequestedAt` and the download date `installedAt` in `UserDefaults` (StoreKit is asked once per installation), and `reset()` for developer menus. |
 | `VGRAppRatingEligibility` | The time rules and the app's criteria. Injectable clock and install date. |
-| `VGRAppRatingRequester` | Stores the date, tracks the Matomo event and calls `requestReview`. `request(from:)` skips the rules, for developer menus. |
-| `VGRAppRatingTriggerModifier` | `.appRatingTrigger(source:criteria:)` – the 15 seconds, on the root view inside the screen's `NavigationStack`. `.appRatingPaused(_:)` pauses it. |
-| `VGRAppRatingTracking` | Matomo constants. |
+| `VGRAppRatingRequester` | Stores the date, tracks the Matomo event and calls `requestReview`. `requestWithoutRules` skips the rules and tracks nothing, for developer menus. |
+| `VGRAppRatingTriggerModifier` | `.appRatingTrigger(screen:criteria:)` – the 15 seconds, on the root view inside the screen's `NavigationStack`. `.appRatingPaused(_:)` pauses it. |
+| `VGRAppRatingTracking` | The Matomo event, `VGRAppRatingInteraction.reviewRequested`. |
 
 ## Usage
 
@@ -32,9 +32,11 @@ struct AttackCountCriteria: VGRAppRatingCriteria {
 
 NavigationStack {
     CalendarContent()
-        .appRatingTrigger(source: .calendar, criteria: AttackCountCriteria(service: service))
+        .appRatingTrigger(screen: EpilepsyApp.calendar, criteria: AttackCountCriteria(service: service))
 }
 ```
+
+`screen` is the screen's own `TrackableScreen`, the one its view is tracked with. It becomes the Matomo category of the event, as on Android.
 
 Put the trigger on the root view inside the `NavigationStack`, not on the stack. Then a pushed page ends the visit, so its sheets cannot get the prompt on top of them.
 
@@ -49,24 +51,24 @@ TabView { … }
 
 ```swift
 content
-    .appRatingTrigger(source: .calendar, criteria: criteria)
+    .appRatingTrigger(screen: EpilepsyApp.calendar, criteria: criteria)
     .appRatingPaused(showFilterSheet)
 ```
 
-A developer menu can reset the date and force a request:
+A developer menu can reset the date and force a request. It is not tracked, like the rest of the developer menu:
 
 ```swift
 @Environment(\.requestReview) private var requestReview
 
 VGRAppRatingSettings().reset()
-VGRAppRatingRequester().request(from: .calendar) { requestReview() }
+VGRAppRatingRequester().requestWithoutRules { requestReview() }
 ```
 
 ## Matomo
 
 | Category | Action | Name | When |
 |---|---|---|---|
-| `app_rating` | `review_requested` | `calendar` / `overview` | All rules held and the app asked StoreKit for the prompt |
+| the screen, e.g. `calendar` / `overview` | `review_requested` | – | All rules held and the app asked StoreKit for the prompt |
 
 Android also sends `review_request_failed`. iOS has no counterpart: Apple's call returns nothing, not even on failure. Whether the prompt was shown or the user rated cannot be measured; ratings are followed in App Store Connect.
 
