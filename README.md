@@ -147,7 +147,7 @@ Dessa finns kvar för bakåtkompatibilitet och ger kompileringsvarningar. Använ
 |---|---|---|
 | `Logic/Notifications` | `NotificationManager` med lagring, schemaläggning, bakgrundsuppdatering och `@Environment(\.notifications)` | [Notifications](Sources/DesignSystem/Logic/Notifications/README.md) |
 | `Logic/Matomo` | `Tracker.shared`, `TrackableScreen`, `TrackableInteraction`, `.track(_:)` | [Matomo](Sources/DesignSystem/Logic/Matomo/README.md) |
-| `Logic/AppRating` | `.appRatingTrigger(source:criteria:)`, `VGRAppRatingCriteria`, `VGRAppRatingRequester` – betyg i App Store vid rätt tillfälle | [AppRating](Sources/DesignSystem/Logic/AppRating/README.md) |
+| `Logic/AppRating` | `.appRatingTrigger(screen:criteria:)`, `VGRAppRatingCriteria`, `VGRAppRatingRequester` – betyg i App Store vid rätt tillfälle | [AppRating](Sources/DesignSystem/Logic/AppRating/README.md) |
 | `Logic/Haptics.swift` | `Haptics.lightImpact()`, `.mediumImpact()`, `.heavyImpact()`, `.success()`, `.warning()`, `.error()` | Källfil |
 | `Logic/Accessibility` | `AccessibilityHelpers.postPrioritizedAnnouncement(_:withPriority:)`, `.postAnnouncementWithDelay(_:delay:)` | Källfil |
 | `Modifiers` | `.onDayChange { }` – körs när enhetens datum byter dag | Källfil |

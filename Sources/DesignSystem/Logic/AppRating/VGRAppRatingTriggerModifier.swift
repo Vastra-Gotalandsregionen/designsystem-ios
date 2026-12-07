@@ -23,6 +23,9 @@ public extension View {
     /// the app leaves the foreground or `\.appRatingPaused` turns on. Then `VGRAppRatingRequester`
     /// checks the remaining rules and asks. If the visit ends while the rules are checked, it does not ask.
     ///
+    /// `screen` is the Matomo category of the `review_requested` event: the screen's own `TrackableScreen`,
+    /// the same as its views are tracked with.
+    ///
     /// The modifier only watches visibility: it adds no gestures and does not change how the screen responds.
     ///
     /// Put it on the root view inside the screen's `NavigationStack`, so a pushed page ends the visit.
@@ -30,22 +33,22 @@ public extension View {
     /// ```swift
     /// NavigationStack {
     ///     CalendarContent()
-    ///         .appRatingTrigger(source: .calendar, criteria: AttackCountCriteria(service: service))
+    ///         .appRatingTrigger(screen: MyApp.calendar, criteria: AttackCountCriteria(service: service))
     /// }
     /// ```
-    func appRatingTrigger(source: VGRAppRatingSource,
+    func appRatingTrigger(screen: any TrackableScreen,
                           criteria: any VGRAppRatingCriteria,
                           requester: VGRAppRatingRequester = VGRAppRatingRequester()) -> some View {
-        modifier(VGRAppRatingTriggerModifier(source: source, criteria: criteria, requester: requester))
+        modifier(VGRAppRatingTriggerModifier(screen: screen, criteria: criteria, requester: requester))
     }
 }
 
-/// See `View.appRatingTrigger(source:criteria:requester:)`.
+/// See `View.appRatingTrigger(screen:criteria:requester:)`.
 public struct VGRAppRatingTriggerModifier: ViewModifier {
     /// How long the user must stay on the screen in a row.
     public static let dwellTime: Duration = .seconds(15)
 
-    let source: VGRAppRatingSource
+    let screen: any TrackableScreen
     let criteria: any VGRAppRatingCriteria
     let requester: VGRAppRatingRequester
 
@@ -73,7 +76,7 @@ public struct VGRAppRatingTriggerModifier: ViewModifier {
                 } catch {
                     return
                 }
-                await requester.requestIfEligible(from: source, criteria: criteria) {
+                await requester.requestIfEligible(on: screen, criteria: criteria) {
                     requestReview()
                 }
             }

@@ -10,6 +10,11 @@ final class VGRAppRatingTests: XCTestCase {
         func hasEnoughEntries() async -> Bool { entries >= 5 }
     }
 
+    private enum TestScreen: String, TrackableScreen {
+        case calendar, overview
+        var identifier: String { rawValue }
+    }
+
     private let suiteName = "VGRAppRatingTests"
     private var defaults: UserDefaults!
     private var settings: VGRAppRatingSettings!
@@ -122,30 +127,30 @@ final class VGRAppRatingTests: XCTestCase {
     // MARK: - Requester
 
     func testEligibleRequestStoresDateTracksAndAsks() async {
-        var tracked: [VGRAppRatingSource] = []
+        var tracked: [String] = []
         var asked = 0
         let now = now
         let requester = VGRAppRatingRequester(eligibility: eligibility(installedAt: date(months: -3)),
                                            settings: settings,
                                            now: { now },
-                                           track: { tracked.append($0) })
+                                           track: { tracked.append($0.identifier) })
 
-        let didRequest = await requester.requestIfEligible(from: .overview, criteria: EntryCriteria(entries: 5)) { asked += 1 }
+        let didRequest = await requester.requestIfEligible(on: TestScreen.overview, criteria: EntryCriteria(entries: 5)) { asked += 1 }
 
         XCTAssertTrue(didRequest)
         XCTAssertEqual(asked, 1)
-        XCTAssertEqual(tracked, [.overview])
+        XCTAssertEqual(tracked, ["overview"])
         XCTAssertEqual(settings.lastRequestedAt, now)
     }
 
     func testIneligibleRequestDoesNothing() async {
-        var tracked: [VGRAppRatingSource] = []
+        var tracked: [String] = []
         var asked = 0
         let requester = VGRAppRatingRequester(eligibility: eligibility(installedAt: date(months: -3)),
                                            settings: settings,
-                                           track: { tracked.append($0) })
+                                           track: { tracked.append($0.identifier) })
 
-        let didRequest = await requester.requestIfEligible(from: .calendar, criteria: EntryCriteria(entries: 4)) { asked += 1 }
+        let didRequest = await requester.requestIfEligible(on: TestScreen.calendar, criteria: EntryCriteria(entries: 4)) { asked += 1 }
 
         XCTAssertFalse(didRequest)
         XCTAssertEqual(asked, 0)
@@ -161,14 +166,14 @@ final class VGRAppRatingTests: XCTestCase {
                 return true
             }
         }
-        var tracked: [VGRAppRatingSource] = []
+        var tracked: [String] = []
         var asked = 0
         let requester = VGRAppRatingRequester(eligibility: eligibility(installedAt: date(months: -3)),
                                            settings: settings,
-                                           track: { tracked.append($0) })
+                                           track: { tracked.append($0.identifier) })
 
         let didRequest = await Task {
-            await requester.requestIfEligible(from: .calendar, criteria: LeavesDuringCheck()) { asked += 1 }
+            await requester.requestIfEligible(on: TestScreen.calendar, criteria: LeavesDuringCheck()) { asked += 1 }
         }.value
 
         XCTAssertFalse(didRequest)
@@ -184,8 +189,8 @@ final class VGRAppRatingTests: XCTestCase {
                                            now: { [now] in now },
                                            track: { _ in })
 
-        await requester.requestIfEligible(from: .calendar, criteria: EntryCriteria(entries: 5)) { asked += 1 }
-        await requester.requestIfEligible(from: .calendar, criteria: EntryCriteria(entries: 5)) { asked += 1 }
+        await requester.requestIfEligible(on: TestScreen.calendar, criteria: EntryCriteria(entries: 5)) { asked += 1 }
+        await requester.requestIfEligible(on: TestScreen.calendar, criteria: EntryCriteria(entries: 5)) { asked += 1 }
 
         XCTAssertEqual(asked, 1)
     }
@@ -196,14 +201,30 @@ final class VGRAppRatingTests: XCTestCase {
         XCTAssertNil(settings.lastRequestedAt)
     }
 
+    /// Developer menus are not tracked, so a forced request stores the date and asks, but sends nothing.
+    func testRequestWithoutRulesAsksButDoesNotTrack() {
+        var tracked: [String] = []
+        var asked = 0
+        let now = now
+        let requester = VGRAppRatingRequester(eligibility: eligibility(installedAt: nil),
+                                           settings: settings,
+                                           now: { now },
+                                           track: { tracked.append($0.identifier) })
+
+        requester.requestWithoutRules { asked += 1 }
+
+        XCTAssertEqual(asked, 1)
+        XCTAssertTrue(tracked.isEmpty)
+        XCTAssertEqual(settings.lastRequestedAt, now)
+    }
+
     // MARK: - Matomo
 
+    /// The screen is the category and the event has no name, as on Android (Epilepsiappen's Matomo wiki).
     func testMatomoEventMatchesAndroid() {
-        let interaction = VGRAppRatingInteraction.reviewRequested(.calendar)
-        XCTAssertEqual(VGRAppRatingTrackingScreen.appRating.identifier, "app_rating")
+        let interaction = VGRAppRatingInteraction.reviewRequested
         XCTAssertEqual(interaction.action, "review_requested")
-        XCTAssertEqual(interaction.name, "calendar")
-        XCTAssertEqual(VGRAppRatingInteraction.reviewRequested(.overview).name, "overview")
+        XCTAssertNil(interaction.name)
         XCTAssertNil(interaction.value)
     }
 }
