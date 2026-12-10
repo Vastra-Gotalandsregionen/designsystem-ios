@@ -3,7 +3,8 @@ import SwiftUI
 /// A scrollable screen-level container for stacking ``VGRSection`` views.
 ///
 /// Owns the `ScrollView`, the design system background, and the vertical
-/// rhythm (`.Margins.medium`) between sections. Sections control their own
+/// rhythm between sections (`.Margins.xtraLarge` unless another `spacing`
+/// is passed). Sections control their own
 /// horizontal inset, so `VGRContainer` intentionally does not apply any
 /// horizontal padding.
 ///
@@ -25,21 +26,33 @@ import SwiftUI
 ///         ChartView()
 ///     }
 /// }
+///
+/// // Tighter rhythm for a compact screen
+/// VGRContainer(spacing: .Margins.medium) {
+///     VGRSection { … }
+///     VGRSection { … }
+/// }
 /// ```
 public struct VGRContainer<Content: View>: View {
 
+    private let spacing: CGFloat
     private let content: Content
 
     /// Creates a container that stacks its children vertically in a `ScrollView`.
-    /// - Parameter content: A view builder that produces the stacked children,
-    ///   typically ``VGRSection`` views.
-    public init(@ViewBuilder content: () -> Content) {
+    /// - Parameters:
+    ///   - spacing: The vertical distance between the stacked children.
+    ///     Defaults to `.Margins.xtraLarge`.
+    ///   - content: A view builder that produces the stacked children,
+    ///     typically ``VGRSection`` views.
+    public init(spacing: CGFloat = .Margins.xtraLarge,
+                @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
         self.content = content()
     }
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: .Margins.xtraLarge) {
+            VStack(alignment: .leading, spacing: spacing) {
                 content
             }
         }

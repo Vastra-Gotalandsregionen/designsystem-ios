@@ -24,7 +24,7 @@ Varje nivå har ett tydligt ansvar. Detta gör att vyer kan staplas flexibelt ut
 ## 🧱 Hierarkin
 
 ### `VGRContainer`
-Skärmnivåns behållare. Äger en `ScrollView`, designsystemets bakgrund (`Color.Elevation.background`) och vertikal rytm mellan sektionerna. Applicerar ingen horisontell padding — det ansvaret ligger på sektionerna.
+Skärmnivåns behållare. Äger en `ScrollView`, designsystemets bakgrund (`Color.Elevation.background`) och vertikal rytm mellan sektionerna (`.Margins.xtraLarge` som standard, kan ändras med `spacing:`). Applicerar ingen horisontell padding — det ansvaret ligger på sektionerna.
 
 ### `VGRSection`
 Gruppering med valfri rubrik och sidfot. Innehållet är godtyckligt: vanligtvis en `VGRList`, men kan vara diagram, banners, tomma tillstånd eller egna kort. Rubrik och sidfot kan vara antingen en sträng (renderas med designsystemets typografi) eller en egen vy via `@ViewBuilder`. Horisontell indragning av innehållet styrs via flaggan `inset`.
