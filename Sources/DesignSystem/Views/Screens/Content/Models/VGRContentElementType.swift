@@ -56,6 +56,10 @@ public enum VGRContentElementType: String, Codable {
     /// Ordered element is a list where the items are presented in a numbered/ordered fashion
     case ordered
 
+    /// Symbol list element is a list where each item is marked with an emoji or an SF Symbol
+    /// instead of a bullet. It should have the `list` and `symbols` properties set.
+    case symbolList
+
     /// FAQ element is used for question and answer sections. It expects the `question` and  `answer` properties to be set.
     /// It should render using a disclosure group either as a standalone element or integrated into `VGRContentScreen`
     case faq

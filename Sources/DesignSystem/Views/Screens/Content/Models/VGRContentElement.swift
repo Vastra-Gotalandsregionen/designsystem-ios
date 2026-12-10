@@ -46,8 +46,14 @@ public struct VGRContentElement: Decodable, Identifiable, Hashable {
     /// Images voice over support is disabled if this is empty.
     public let a11y: String
 
-    /// List property, used in conjuction with elementType `.list` or `.ordered`
+    /// List property, used in conjuction with elementType `.list`, `.ordered` or `.symbolList`
     public let list: [String]
+
+    /// Symbols property, used in conjunction with elementType `.symbolList`.
+    /// Each entry is an emoji (ex. "✅") or an SF Symbol name (ex. "checkmark.circle.fill") and
+    /// marks the item at the same position in `list`. When there are fewer symbols than items the
+    /// last symbol is repeated, so a single symbol marks the whole list.
+    public let symbols: [String]
 
     /// Tag property, used to filter out elements based on tags
     public let tags: [String]
@@ -105,7 +111,7 @@ public struct VGRContentElement: Decodable, Identifiable, Hashable {
         case type
         case text, title, subtitle
         case imageUrl, imageHeight, padding
-        case internalId, readTime, date, videoUrl, videoId, publishDate, list, customId
+        case internalId, readTime, date, videoUrl, videoId, publishDate, list, symbols, customId
         case url, urlTitle
         case tags, links
         case a11y, crop, cropRadius
@@ -149,6 +155,7 @@ public struct VGRContentElement: Decodable, Identifiable, Hashable {
         self.actionImage = try values.decodeIfPresent(String.self, forKey: .actionImage) ?? ""
 
         self.list = try values.decodeIfPresent([String].self, forKey: .list) ?? []
+        self.symbols = try values.decodeIfPresent([String].self, forKey: .symbols) ?? []
         self.tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []
         self.padding = try values.decodeIfPresent([Int].self, forKey: .padding) ?? []
 
@@ -186,6 +193,7 @@ public struct VGRContentElement: Decodable, Identifiable, Hashable {
                 videoId: String = "",
                 publishDate: Date = Date(),
                 list: [String] = [],
+                symbols: [String] = [],
                 tags: [String] = [],
                 padding: [Int] = [],
                 a11y: String = "",
@@ -220,6 +228,7 @@ public struct VGRContentElement: Decodable, Identifiable, Hashable {
         self.videoId = videoId
         self.publishDate = publishDate
         self.list = list
+        self.symbols = symbols
         self.tags = tags
         self.padding = padding
         self.a11y = a11y
@@ -244,6 +253,16 @@ public struct VGRContentElement: Decodable, Identifiable, Hashable {
 
 
 extension VGRContentElement {
+
+    /// The symbol that marks the list item at `index` in a `.symbolList`, or `nil` when the
+    /// element has no usable symbols. The last symbol is repeated for items beyond `symbols`.
+    func listSymbol(at index: Int) -> String? {
+        let usable = symbols
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard let last = usable.last, index >= 0 else { return nil }
+        return index < usable.count ? usable[index] : last
+    }
 
     var paddingEdgeInsets: EdgeInsets {
         /// No insets
