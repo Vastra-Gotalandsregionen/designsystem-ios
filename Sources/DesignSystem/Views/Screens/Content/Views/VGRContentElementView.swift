@@ -76,7 +76,10 @@ struct VGRContentElementView<CustomView: View>: View {
                     VGRContentListView(element: element)
 
                 case .ordered:
-                    VGRContentListView(element: element, isOrdered: true)
+                    VGRContentListView(element: element, style: .ordered)
+
+                case .symbolList:
+                    VGRContentListView(element: element, style: .symbols)
 
                 case .video:
                     VGRContentVideoView(element: element)
