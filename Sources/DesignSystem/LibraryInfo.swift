@@ -5,5 +5,5 @@ import Foundation
 /// Run: ./update-version.sh to update
 public enum LibraryInfo {
     /// The current version of the DesignSystem library
-    public static let version = "0.83.2"
+    public static let version = "0.84.0"
 }
