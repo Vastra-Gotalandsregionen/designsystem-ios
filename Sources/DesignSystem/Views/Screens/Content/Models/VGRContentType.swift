@@ -17,6 +17,9 @@ public enum VGRContentType: String, Decodable {
     /// Accessibility statement, structurally same as `article` and `learn`
     case accessibilitystatement
 
+    /// Direction, structurally same as `article` and `learn`
+    case direction
+
     /// FAQ article. Contains one or more elements with both question and answer.
     case faq
 
