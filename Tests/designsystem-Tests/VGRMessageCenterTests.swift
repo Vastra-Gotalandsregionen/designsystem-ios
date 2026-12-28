@@ -38,16 +38,18 @@ final class VGRMessageCenterTests: XCTestCase {
         XCTAssertTrue(VGRMessageReadStore(storage: storage, key: "read").isRead("a"))
     }
 
-    func testKeychainStorageRoundTrip() throws {
-        let keychain = VGRKeychainMessageStorage(service: "test.\(UUID().uuidString)")
+    func testUserDefaultsStorageRoundTrip() throws {
+        let suiteName = "VGRMessageCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let storage = VGRUserDefaultsMessageStorage(defaults: defaults)
         let data = Data("hello".utf8)
-        keychain.set(data, for: "key")
-        guard let stored = keychain.data(for: "key") else {
-            throw XCTSkip("Keychain is not available in this test environment (no host app)")
-        }
-        XCTAssertEqual(stored, data)
-        keychain.set(nil, for: "key")
-        XCTAssertNil(keychain.data(for: "key"))
+
+        storage.set(data, for: "key")
+        XCTAssertEqual(VGRUserDefaultsMessageStorage(defaults: defaults).data(for: "key"), data)
+
+        storage.set(nil, for: "key")
+        XCTAssertNil(storage.data(for: "key"))
     }
 
     // MARK: - Event log
