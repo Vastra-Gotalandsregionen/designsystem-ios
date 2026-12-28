@@ -108,6 +108,49 @@ final class VGRMessageCenterTests: XCTestCase {
         XCTAssertEqual(log.events(for: "headache").first?.id, "headache-2027-01-15")
     }
 
+    // MARK: - Sections by month
+
+    private var swedishCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Stockholm") ?? .current
+        calendar.locale = Locale(identifier: "sv_SE")
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        swedishCalendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? .distantPast
+    }
+
+    func testGroupsByMonthNewestFirst() {
+        let messages = [message("a", date: date(2026, 8, 3)), message("b", date: date(2026, 9, 1))]
+        let sections = VGRMessageSection.sections(for: messages, now: date(2026, 12, 1), calendar: swedishCalendar)
+        XCTAssertEqual(sections.map(\.id), ["2026-09", "2026-08"])
+    }
+
+    func testSectionTitleCountsMessages() {
+        let messages = (1...4).map { message("m\($0)", date: date(2026, 8, $0)) }
+        let sections = VGRMessageSection.sections(for: messages, now: date(2026, 12, 1), calendar: swedishCalendar)
+        XCTAssertEqual(sections.map(\.title), ["Augusti (4)"])
+    }
+
+    func testSectionTitleShowsYearOnlyForOtherYears() {
+        let messages = [message("a", date: date(2026, 12, 20)), message("b", date: date(2027, 1, 5))]
+        let sections = VGRMessageSection.sections(for: messages, now: date(2027, 1, 10), calendar: swedishCalendar)
+        XCTAssertEqual(sections.map(\.title), ["Januari (1)", "December 2026 (1)"])
+    }
+
+    func testEmptyMonthsAreNotListed() {
+        let messages = [message("a", date: date(2026, 8, 3)), message("b", date: date(2026, 10, 1))]
+        let sections = VGRMessageSection.sections(for: messages, now: date(2026, 12, 1), calendar: swedishCalendar)
+        XCTAssertEqual(sections.count, 2)
+    }
+
+    func testMessagesInSectionNewestFirst() {
+        let messages = [message("old", date: date(2026, 8, 3)), message("new", date: date(2026, 8, 20))]
+        let sections = VGRMessageSection.sections(for: messages, now: date(2026, 12, 1), calendar: swedishCalendar)
+        XCTAssertEqual(sections.first?.messages.map(\.id), ["new", "old"])
+    }
+
     func testEventsForOtherKeysAreSeparate() {
         let log = VGRMessageEventLog(storage: storage, key: "events")
         log.update(key: "headache", isActive: true, now: day1)
