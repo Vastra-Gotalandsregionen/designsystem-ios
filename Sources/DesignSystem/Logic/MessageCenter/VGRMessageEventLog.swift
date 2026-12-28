@@ -8,17 +8,16 @@ public struct VGRMessageEvent: Codable, Hashable, Sendable {
     public let start: Date
     /// When the condition was first seen as no longer active. nil while it still applies
     public var end: Date?
+    /// Stable id: the key and the day the event started, for example "headache-2026-12-28".
+    /// Set when the event is created and stored, so it does not change with the time zone
+    public let id: String
 
     public init(key: String, start: Date, end: Date? = nil) {
         self.key = key
         self.start = start
         self.end = end
-    }
-
-    /// Stable id: the key and the day the event started in the device's time zone, for example "headache-2026-12-28"
-    public var id: String {
         let day = start.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
-        return "\(key)-\(day)"
+        self.id = "\(key)-\(day)"
     }
 }
 
@@ -51,7 +50,8 @@ public final class VGRMessageEventLog: VGRMessageEventLogging {
     }
 
     /// Records the current state of a condition:
-    /// - active with no open event: a new event starts at `now`
+    /// - active with no open event: the latest event is reopened if it ended the same day, otherwise a new event
+    ///   starts at `now`. Reopening keeps ids unique, since an id names the day the event started
     /// - not active with an open event: that event ends at `now`
     /// - otherwise nothing changes
     public func update(key: String, isActive: Bool, now: Date) {
@@ -62,11 +62,23 @@ public final class VGRMessageEventLog: VGRMessageEventLogging {
         case (false, .some(let index)):
             events[index].end = now
         case (true, .none):
-            events.append(VGRMessageEvent(key: key, start: now, end: nil))
+            if let latestIndex = latestIndex(of: key, in: events),
+               let end = events[latestIndex].end,
+               Calendar.current.isDate(end, inSameDayAs: now) {
+                events[latestIndex].end = nil
+            } else {
+                events.append(VGRMessageEvent(key: key, start: now, end: nil))
+            }
         default:
             return
         }
         allEvents = events
+    }
+
+    private func latestIndex(of key: String, in events: [VGRMessageEvent]) -> Int? {
+        events.indices
+            .filter { events[$0].key == key }
+            .max { events[$0].start < events[$1].start }
     }
 
     /// The events for `key`, newest first

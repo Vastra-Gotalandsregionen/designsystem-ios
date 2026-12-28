@@ -214,6 +214,32 @@ final class VGRMessageCenterTests: XCTestCase {
         XCTAssertNil(version.date)
     }
 
+    func testReactivationSameDayReopensEvent() {
+        let log = VGRMessageEventLog(storage: storage, key: "events")
+        log.update(key: "headache", isActive: true, now: day1)
+        log.update(key: "headache", isActive: false, now: day1.addingTimeInterval(600))
+        log.update(key: "headache", isActive: true, now: day1.addingTimeInterval(1200))
+        let events = log.events(for: "headache")
+        XCTAssertEqual(events.count, 1, "an event that ended the same day is reopened, so ids stay unique")
+        XCTAssertNil(events.first?.end)
+    }
+
+    func testEventIdIsStoredNotRecomputed() throws {
+        /// An event created in another time zone: its id names the day it started there, not here
+        let stored = """
+        [{ "key": "headache", "id": "headache-2026-12-28", "start": "2026-12-27T12:00:00Z" }]
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let events = try decoder.decode([VGRMessageEvent].self, from: Data(stored.utf8))
+        storage.set(try JSONEncoder().encode(events), for: "events")
+
+        let log = VGRMessageEventLog(storage: storage, key: "events")
+
+        XCTAssertEqual(log.events(for: "headache").first?.id, "headache-2026-12-28",
+                       "a read warning must keep its id when the time zone changes")
+    }
+
     func testEventsForOtherKeysAreSeparate() {
         let log = VGRMessageEventLog(storage: storage, key: "events")
         log.update(key: "headache", isActive: true, now: day1)
