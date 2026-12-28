@@ -186,6 +186,34 @@ final class VGRMessageCenterTests: XCTestCase {
         XCTAssertEqual(VGRMessageCenterButton.accessibilityLabel(unreadCount: 2), "Meddelanden, 2 olästa")
     }
 
+    // MARK: - Date on news
+
+    private func decodeVersion(_ json: String) throws -> VGRWhatsNewVersion {
+        try JSONDecoder().decode(VGRWhatsNewVersion.self, from: Data(json.utf8))
+    }
+
+    func testWhatsNewDecodesDate() throws {
+        let version = try decodeVersion("""
+        { "id": "1.9.5", "title": "Ljust eller mörkt", "body": "Text", "date": "2026-12-08", "changes": [] }
+        """)
+        XCTAssertEqual(version.date, swedishCalendar.date(from: DateComponents(year: 2026, month: 12, day: 8)))
+    }
+
+    func testWhatsNewWithoutDateDecodes() throws {
+        let version = try decodeVersion("""
+        { "id": "1.9.5", "title": "Ljust eller mörkt", "body": "Text", "changes": [] }
+        """)
+        XCTAssertNil(version.date)
+        XCTAssertEqual(version.title, "Ljust eller mörkt")
+    }
+
+    func testWhatsNewWithInvalidDateDecodesWithoutDate() throws {
+        let version = try decodeVersion("""
+        { "id": "1.9.5", "title": "T", "body": "B", "date": "8 december", "changes": [] }
+        """)
+        XCTAssertNil(version.date)
+    }
+
     func testEventsForOtherKeysAreSeparate() {
         let log = VGRMessageEventLog(storage: storage, key: "events")
         log.update(key: "headache", isActive: true, now: day1)
