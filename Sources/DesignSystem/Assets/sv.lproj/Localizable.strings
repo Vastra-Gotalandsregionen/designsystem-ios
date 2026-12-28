@@ -278,3 +278,13 @@
 "alert.delete.confirm" = "Ta bort";
 "alert.error.title" = "Något gick fel";
 "alert.error.unknown" = "Okänt fel";
+
+/* Message center */
+"message_center.title" = "Meddelanden";
+"message_center.intro" = "Här samlas meddelanden kopplat till dina noteringar och nyheter om appen.";
+"message_center.unread" = "Oläst";
+"message_center.empty" = "Du har inga meddelanden.";
+"message_center.button.a11y" = "Meddelanden";
+"message_center.button.a11y_unread" = "Meddelanden, %d olästa";
+"message_center.category.important" = "Viktigt";
+"message_center.category.news" = "Nyhet";

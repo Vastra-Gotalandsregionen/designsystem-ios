@@ -151,6 +151,41 @@ final class VGRMessageCenterTests: XCTestCase {
         XCTAssertEqual(sections.first?.messages.map(\.id), ["new", "old"])
     }
 
+    // MARK: - View model and button
+
+    @MainActor
+    func testSelectMarksMessageRead() {
+        let store = VGRMessageReadStore(storage: storage, key: "read")
+        let first = message("a")
+        let viewModel = VGRMessageCenterViewModel(messages: [first, message("b")], readStore: store)
+        XCTAssertEqual(viewModel.unreadCount, 2)
+
+        viewModel.select(first)
+
+        XCTAssertTrue(viewModel.isRead(first))
+        XCTAssertEqual(viewModel.unreadCount, 1)
+        XCTAssertTrue(store.isRead("a"), "the read status is stored, not only kept in the view model")
+    }
+
+    @MainActor
+    func testSectionsBuiltFromMessages() {
+        let store = VGRMessageReadStore(storage: storage, key: "read")
+        let messages = [message("a", date: date(2026, 8, 3)), message("b", date: date(2026, 9, 1))]
+        let viewModel = VGRMessageCenterViewModel(messages: messages,
+                                                  readStore: store,
+                                                  now: date(2026, 12, 1),
+                                                  calendar: swedishCalendar)
+        XCTAssertEqual(viewModel.sections.map(\.title), ["September (1)", "Augusti (1)"])
+    }
+
+    func testAccessibilityLabelWithoutUnread() {
+        XCTAssertEqual(VGRMessageCenterButton.accessibilityLabel(unreadCount: 0), "Meddelanden")
+    }
+
+    func testAccessibilityLabelWithUnread() {
+        XCTAssertEqual(VGRMessageCenterButton.accessibilityLabel(unreadCount: 2), "Meddelanden, 2 olästa")
+    }
+
     func testEventsForOtherKeysAreSeparate() {
         let log = VGRMessageEventLog(storage: storage, key: "events")
         log.update(key: "headache", isActive: true, now: day1)
