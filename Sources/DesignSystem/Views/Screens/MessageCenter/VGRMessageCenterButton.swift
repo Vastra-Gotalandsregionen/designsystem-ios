@@ -27,7 +27,7 @@ public struct VGRMessageCenterButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Image(systemName: "message")
+            Image(systemName: "text.bubble.fill")
                 .foregroundStyle(Color.Primary.action)
                 .overlay(alignment: .topTrailing) {
                     if unreadCount > 0 {

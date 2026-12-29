@@ -25,7 +25,7 @@ struct VGRMessageRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: .Margins.small) {
+            HStack(alignment: .center, spacing: .Margins.small) {
                 icon
                 VStack(alignment: .leading, spacing: .Margins.xtraSmall) {
                     HStack(spacing: .Margins.xtraSmall) {
@@ -66,13 +66,13 @@ struct VGRMessageRow: View {
                     .scaledToFit()
                     .frame(width: symbolSize, height: symbolSize)
             } else {
-                Image(systemName: message.category == .important ? "exclamationmark" : "doc.text")
+                Image(systemName: message.category == .important ? "exclamationmark" : "doc.text.fill")
                     .font(.footnoteSemibold)
             }
         }
         .foregroundStyle(Color.Neutral.text)
         .frame(width: iconSize, height: iconSize)
-        .background(message.category == .important ? Color.Status.errorSurface : Color.Status.informationSurface)
+        .background(message.category == .important ? Color.Status.errorSurface : Color.Primary.blueSurfaceMinimal)
         .clipShape(RoundedRectangle(cornerRadius: .Radius.smallSchema))
         .accessibilityHidden(true)
     }
@@ -96,9 +96,11 @@ struct VGRMessageRow: View {
                              date: .now)
     VGRContainer {
         VGRSection {
-            VGRList {
+            VStack(spacing: .Margins.small) {
                 VGRMessageRow(message: news, isRead: false) {}
+                    .background(Color.Elevation.elevation1)
                 VGRMessageRow(message: warning, isRead: true) {}
+                    .background(Color.Elevation.elevation1)
             }
         }
     }

@@ -249,4 +249,21 @@ final class VGRMessageCenterTests: XCTestCase {
         XCTAssertTrue(log.events(for: "medication").isEmpty)
         XCTAssertEqual(log.events(for: "headache").count, 1)
     }
+
+    // MARK: - News opened from the message center
+
+    func testWhatsNewDateTextIsSwedishLongDate() {
+        let date = swedishCalendar.date(from: DateComponents(year: 2022, month: 9, day: 19, hour: 12))!
+        XCTAssertEqual(VGRWhatsNewItemView.dateText(date), "19 september 2022")
+    }
+
+    func testWhatsNewTitleIsSingleNewsWhenOpenedFromMessageCenter() {
+        let screen = VGRWhatsNewScreen([], title: "message_center.category.news".localizedBundle, date: nil) {}
+        XCTAssertEqual(screen.currentTabTitle, "Nyhet")
+    }
+
+    func testWhatsNewTitleDefaultsToNews() {
+        let screen = VGRWhatsNewScreen([]) {}
+        XCTAssertEqual(screen.currentTabTitle, "Nyheter")
+    }
 }

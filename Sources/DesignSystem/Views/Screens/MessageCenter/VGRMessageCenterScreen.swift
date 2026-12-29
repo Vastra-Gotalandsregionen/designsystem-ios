@@ -45,12 +45,14 @@ public struct VGRMessageCenterScreen: View {
 
                 ForEach(viewModel.sections) { section in
                     VGRSection(header: section.title) {
-                        VGRList {
+                        VStack(spacing: .Margins.small) {
                             ForEach(section.messages) { message in
                                 VGRMessageRow(message: message, isRead: viewModel.isRead(message)) {
                                     viewModel.select(message)
                                     onSelect(message)
                                 }
+                                .background(Color.Elevation.elevation1)
+                                .clipShape(RoundedRectangle(cornerRadius: .Radius.mainRadius))
                             }
                         }
                     }
@@ -60,7 +62,7 @@ public struct VGRMessageCenterScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    VGRCloseButton(dismissAction: onClose)
+                    VGRDoneButton(dismissAction: onClose)
                 }
             }
         }
