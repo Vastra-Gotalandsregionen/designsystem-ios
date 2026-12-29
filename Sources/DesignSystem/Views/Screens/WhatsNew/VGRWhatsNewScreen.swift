@@ -27,10 +27,22 @@ public struct VGRWhatsNewScreen: View {
 
     @State private var currentChange: VGRWhatsNewChange?
 
+    /// Replaces the generic title when there is only one page, for example "Nyhet" from the message center
+    private let title: String?
+    /// Shown under the headline of the first page, for example when opened from the message center
+    private let date: Date?
+
     /// - Parameters:
     ///   - changes: The array of change pages to present in the carousel
+    ///   - title: Optional title for a single page. Defaults to "Nyheter"
+    ///   - date: Optional date shown under the headline of the first page
     ///   - onComplete: Closure called when the user finishes or skips
-    public init(_ changes: [VGRWhatsNewChange], onComplete: @escaping () -> Void?) {
+    public init(_ changes: [VGRWhatsNewChange],
+                title: String? = nil,
+                date: Date? = nil,
+                onComplete: @escaping () -> Void?) {
+        self.title = title
+        self.date = date
 
         UIPageControl.appearance().currentPageIndicatorTintColor = UIColor(Color.Primary.action)
         UIPageControl.appearance().pageIndicatorTintColor = UIColor(Color.Neutral.textVariant)
@@ -84,7 +96,7 @@ public struct VGRWhatsNewScreen: View {
             return "whatsnew.steps".localizedBundleFormat(arguments: selectedTab + 1, totalTabs)
         }
 
-        return "whatsnew.title".localizedBundle
+        return title ?? "whatsnew.title".localizedBundle
     }
 
     /// The label for the next/confirm button
@@ -150,7 +162,7 @@ public struct VGRWhatsNewScreen: View {
                 // Pages
                 TabView(selection: $selectedTab) {
                     ForEach(self.changes.indices, id: \.self) { index in
-                        VGRWhatsNewItemView(change: self.changes[index])
+                        VGRWhatsNewItemView(change: self.changes[index], date: index == 0 ? date : nil)
                             .toolbarBackground(.hidden)
                             .tag(index)
                     }

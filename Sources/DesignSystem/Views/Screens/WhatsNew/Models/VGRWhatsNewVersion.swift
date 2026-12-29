@@ -23,8 +23,11 @@ public struct VGRWhatsNewVersion: Identifiable, Hashable, Equatable, Decodable {
     /// The array of change pages to display for this version
     public let changes: [VGRWhatsNewChange]
 
+    /// The day the news was released, from the optional `date` field ("yyyy-MM-dd"). nil when missing or invalid
+    public var date: Date?
+
     enum CodingKeys: String, CodingKey {
-        case id, changes, title, body, image
+        case id, changes, title, body, image, date
     }
 
     /// Initialize with just a version ID string (creates an empty version)
@@ -40,6 +43,7 @@ public struct VGRWhatsNewVersion: Identifiable, Hashable, Equatable, Decodable {
         self.title = ""
         self.body = ""
         self.image = nil
+        self.date = nil
     }
 
     /// Decode from JSON, parsing the `id` field into a `VGRSemver`
@@ -52,5 +56,15 @@ public struct VGRWhatsNewVersion: Identifiable, Hashable, Equatable, Decodable {
         title = try values.decodeIfPresent(String.self, forKey: .title) ?? ""
         body = try values.decodeIfPresent(String.self, forKey: .body) ?? ""
         image = try values.decodeIfPresent(String.self, forKey: .image)
+        date = (try? values.decodeIfPresent(String.self, forKey: .date)).flatMap(Self.parseDay)
+    }
+
+    /// Parses "yyyy-MM-dd" as the start of that day in Stockholm, where the apps are released
+    private static func parseDay(_ value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "Europe/Stockholm")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.date(from: value)
     }
 }

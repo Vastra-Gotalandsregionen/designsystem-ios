@@ -7,6 +7,17 @@ public struct VGRWhatsNewItemView: View {
 
     /// The change to render
     let change: VGRWhatsNewChange
+    /// Shown under the first headline, for example when the news is opened from the message center
+    var date: Date?
+
+    /// A long Swedish date, for example "19 september 2022"
+    static func dateText(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "sv_SE")))
+    }
+
+    private var firstHeadlineIndex: Int? {
+        change.elements.firstIndex { $0.type == .h1 }
+    }
 
     public var body: some View {
         ScrollView(.vertical) {
@@ -22,6 +33,14 @@ public struct VGRWhatsNewItemView: View {
                                 .accessibilityAddTraits(.isHeader)
                                 .padding(.bottom, .Margins.small)
                                 .accessibilityRespondsToUserInteraction()
+
+                            if let date, index == firstHeadlineIndex {
+                                Label(Self.dateText(date), systemImage: "calendar")
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.Neutral.textVariant)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.bottom, .Margins.small)
+                            }
 
                         case .subhead:
                             Text(element.attributedText)
