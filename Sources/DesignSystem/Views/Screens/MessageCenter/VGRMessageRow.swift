@@ -6,6 +6,7 @@ struct VGRMessageRow: View {
     let isRead: Bool
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric private var iconSize: CGFloat = 28
     @ScaledMetric private var symbolSize: CGFloat = 14
 
@@ -23,12 +24,24 @@ struct VGRMessageRow: View {
             .joined(separator: ", ")
     }
 
+    /// At accessibility text sizes the row stacks vertically, so the title is not broken letter by letter
+    private var isStacked: Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
+
     var body: some View {
+        let rowLayout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: .Margins.small))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: .Margins.small))
+        let titleLayout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: .Margins.xtraSmall))
+            : AnyLayout(HStackLayout(spacing: .Margins.xtraSmall))
+
         Button(action: action) {
-            HStack(alignment: .center, spacing: .Margins.small) {
+            rowLayout {
                 icon
                 VStack(alignment: .leading, spacing: .Margins.xtraSmall) {
-                    HStack(spacing: .Margins.xtraSmall) {
+                    titleLayout {
                         Text(message.title)
                             .font(.bodySemibold)
                         if !isRead {
@@ -42,10 +55,11 @@ struct VGRMessageRow: View {
                 .foregroundStyle(Color.Neutral.text)
                 .maxLeading()
 
-                Image(systemName: "chevron.right")
-                    .font(.footnoteSemibold)
-                    .foregroundStyle(Color.Primary.action)
-                    .frame(maxHeight: .infinity)
+                if !isStacked {
+                    Image(systemName: "chevron.right")
+                        .font(.footnoteSemibold)
+                        .foregroundStyle(Color.Primary.action)
+                }
             }
             .padding(.Margins.medium)
             .contentShape(Rectangle())
